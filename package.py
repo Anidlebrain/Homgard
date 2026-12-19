@@ -17,7 +17,7 @@ import tutorial
 ROOT = h.ROOT
 SRC = ROOT / "launcher"
 RELEASE = ROOT / "release"
-NAME = "Homgard-ZH-1.0.9-v1.1"
+NAME = "Homgard-ZH-1.0.9-v1.2"
 EXE = "Homgard-ZH.exe"
 
 
@@ -49,8 +49,8 @@ def translation(game):
                for k, v in json.loads(h.localized(pack, zh)).items()}
 
     tables = read_table("scripts")
-    tables["main"] = tutorial.TUTORIAL
-    tables["ui/tutorial/intro"] = tutorial.OPENING
+    tables["main"] = {**tutorial.TUTORIAL, 394: tables["ui/ui_world"]["188"]}
+    tables["ui/tutorial/intro"] = {**tutorial.OPENING, 63: tables["audio/audio"]["44"]}
     tables["ui/tutorial/ui_tut_skip_button"] = {}
     for page in ("intro_overlay", "story_node"):
         tables["ui/tutorial/" + page] = read_table(page)
@@ -80,10 +80,20 @@ def translation(game):
         if path not in pack.idx:
             raise ValueError(path)
         scenes[stem] = {"path": path, "values": table}
-    print(f"{len(stories)} stories, {sum(map(len, scripts.values()))} strings in "
+    places = read_table("map")
+    original_map = pack.obj("map_data")
+    def flatten(data):
+        return {(a,b,c): v for a,group in data.items() for b,area in group.items()
+                for c,v in area.items()}
+    names = flatten(places)
+    if (len(names) != 965 or names.keys() != flatten(original_map).keys()
+            or not all(h.HAN.search(v) for v in names.values())):
+        raise ValueError("Map ID or name mismatch")
+    print(f"{len(names)} locations, {len(stories)} stories, {sum(map(len, scripts.values()))} strings in "
           f"{len(scripts)} scripts, {sum(len(s['values']) for s in scenes.values())} scene strings")
-    return dict(stories=stories, scripts=scripts, scenes=scenes,
-                overlay=(SRC / "rules.gd").read_text(encoding="utf8"))
+    overlays = {key: (SRC / (key+".gd")).read_text(encoding="utf8")
+                for key in ("rules", "memories", "skip", "speed")}
+    return dict(stories=stories, scripts=scripts, scenes=scenes, places=places, overlays=overlays)
 
 
 def build(game, verify):

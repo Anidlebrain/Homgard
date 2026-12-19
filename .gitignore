@@ -25,5 +25,5 @@ zh/*
 text/*
 !text/*.json
 release/*
-!release/Homgard-ZH-1.0.9-v1.1.zip
+!release/Homgard-ZH-1.0.9-v1.2.zip
 !release/SHA256SUMS.txt

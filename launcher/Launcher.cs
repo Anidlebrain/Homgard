@@ -19,7 +19,7 @@ static class Patch {
     internal const long Size=2337837523L;
     internal static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
     internal static readonly string Data=Path.Combine(Root,"Homgard-ZH-Data");
-    static string Cache=Path.Combine(Data,"Homgard-26991761-v1.1.pck");
+    static string Cache=Path.Combine(Data,"Homgard-26991761-v1.2.pck");
     static string Config=Path.Combine(Data,"game.txt");
     static string Stamp=Path.Combine(Data,"ready.txt");
     static string Exe(string dir){return Path.Combine(dir,"Homgard.exe");}
@@ -106,7 +106,7 @@ static class Patch {
         string list=Path.Combine(scratch,"list.txt");
         Require(File.Exists(list),"游戏未生成资源清单。请检查游戏版本和补丁目录权限。");
         var names=File.ReadAllLines(list);
-        Require(names.Length==52 && names.Distinct().Count()==names.Length,"生成的中文资源数量不正确。");
+        Require(names.Length==56 && names.Distinct().Count()==names.Length,"生成的中文资源数量不正确。");
         var index=new Dictionary<string,long>();
         using(var f=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
         using(var r=new BinaryReader(f,Encoding.UTF8,true))
@@ -123,7 +123,7 @@ static class Patch {
             }
             for(int i=0;i<names.Length;++i){
                 string name=names[i];
-                Require(name.EndsWith(".gdc") || (name.StartsWith(".godot/exported/") && name.EndsWith(".scn")) || name=="world/data/comp_data.json" || (name.StartsWith(".godot/imported/")&&name.EndsWith(".fontdata")),"无法识别的补丁资源。");
+                Require(name.EndsWith(".gdc") || (name.StartsWith(".godot/exported/") && name.EndsWith(".scn")) || name=="world/data/comp_data.json" || name=="world/data/map_data.json" || (name.StartsWith(".godot/imported/")&&name.EndsWith(".fontdata")),"无法识别的补丁资源。");
                 long at=index["res://"+name];
                 byte[] buf=File.ReadAllBytes(Path.Combine(scratch,i+".dat"));
                 Require(buf.Length>0,"中文资源为空。");
@@ -177,7 +177,7 @@ static class Patch {
                 Engine(dir,Pack(dir),tmp,"build.gd");
                 update(86,"正在写入独立中文包…");
                 WritePack(dest,tmp);
-                update(94,"正在验证 剧情、菜单与游戏规则…");
+                update(94,"正在验证剧情、地图与中文检索…");
                 Engine(dir,dest,tmp,"test.gd");
                 Require(File.Exists(Path.Combine(tmp,"pass.txt"))&&File.ReadAllText(Path.Combine(tmp,"pass.txt"))=="834","引擎验证没有完成。请确认系统已安装简体中文字体。");
                 if(File.Exists(Cache))File.Replace(dest,Cache,null);
@@ -215,7 +215,7 @@ sealed class Window : Form {
         l.TextAlign=ContentAlignment.MiddleLeft;l.UseMnemonic=false;parent.Controls.Add(l);
     }
     public Window(){
-        Text="Homgard  ·  非官方简中补丁 v1.1";
+        Text="Homgard  ·  非官方简中补丁 v1.2";
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -223,8 +223,8 @@ sealed class Window : Form {
         Font=new Font("Microsoft YaHei UI",10);
         ForeColor=ink;
         var banner=new Panel();banner.SetBounds(0,0,592,102);banner.BackColor=dark;Controls.Add(banner);
-        LabelAt("Homgard    简中补丁  v1.1",24,10,520,48,20,Color.White,true,banner);
-        LabelAt("834 篇剧情   /   菜单、规则与教程   /   Steam 1.0.9",26,56,540,30,10,warm,false,banner);
+        LabelAt("Homgard    简中补丁  v1.2",24,10,520,48,20,Color.White,true,banner);
+        LabelAt("834 篇剧情   /   地图、图鉴与规则   /   Steam 1.0.9",26,56,540,30,10,warm,false,banner);
         LabelAt("原版游戏目录",24,116,330,28,10,ink,true,this);
         location.SetBounds(27,152,438,30);location.Font=new Font("Segoe UI",11);Controls.Add(location);
         browse.SetBounds(475,149,90,33);browse.Text="浏览…";browse.FlatStyle=FlatStyle.System;Controls.Add(browse);
@@ -237,7 +237,7 @@ sealed class Window : Form {
             }
         };
         LabelAt("首次使用请预留 2.5 GB 空间。补丁独立存放，原版文件保持不变。",24,191,554,28,9,ink,false,this);
-        LabelAt("需要英文版时，请直接从 Steam 库启动。地名及记忆检索沿用英文。",24,216,554,27,9,ink,false,this);
+        LabelAt("需要英文版时，请直接从 Steam 库启动。记忆支持中英文检索。",24,216,554,27,9,ink,false,this);
         progress.SetBounds(27,260,538,7);Controls.Add(progress);
         status.SetBounds(24,283,340,64);status.Font=new Font("Microsoft YaHei UI",9);
         status.TextAlign=ContentAlignment.MiddleLeft;Controls.Add(status);

@@ -35,10 +35,27 @@ func check_pack() -> int:
 				ok = ok and tex and tex.get_size() == Vector2(1300,940)
 		if stem == "ui/system_message":
 			ok = instance.get_node("message").has_method("block")
+		if stem == "ui/ui_world":
+			ok = verify_search(instance.get_node("story_panel"))
+		if stem in ["ui/tutorial/intro","ui/tutorial/story_node"]:
+			ok = instance.get_node("skip_button/skip_prog_bar").get_script() != null
+			ok = ok and instance.get_node("background_1/speed_info/mouse").get_script() != null
+		if stem == "ui/tutorial/tut_skip_button":
+			ok = instance.get_node("skip_prog_bar").get_script() != null
 		instance.free()
 		if not ok:
 			printerr("Failed scene verification: ",stem)
 			return 18
+	var locations = JSON.parse_string(FileAccess.get_file_as_string("res://world/data/map_data.json"))
+	var count := 0
+	for region in locations:
+		for area in locations[region]:
+			for point in locations[region][area]:
+				if locations[region][area][point].name != patch.places[region][area][point]:
+					return 18
+				count += 1
+	if count != 965:
+		return 18
 	var comp = JSON.parse_string(FileAccess.get_file_as_string("res://world/data/comp_data.json"))
 	if not comp is Dictionary or comp.size()!=834:
 		return 17
@@ -51,3 +68,26 @@ func check_pack() -> int:
 	if not font or font.fallbacks.is_empty() or not font.fallbacks[0].has_char("简".unicode_at(0)):
 		return 14
 	return 0
+
+func verify_search(panel) -> bool:
+	if not panel.has_method("index_chinese"):
+		return false
+	var book = JSON.parse_string(FileAccess.get_file_as_string("res://world/data/comp_data.json"))
+	panel.load_chinese(book)
+	panel.comp_data_norm = JSON.parse_string(FileAccess.get_file_as_string("res://world/data/comp_data_norm.json"))
+	panel.index_chinese()
+	panel.text_filtered = true
+	var key := "The Pandemonium"
+	if panel.titles_zh.get_message(key) != "万魔之乱":
+		return false
+	# Exercise the game's own filtering code, including its locked state.
+	for example in [["title","万魔"],["title","Pandemonium"],["content","凶险"],["source","管理员"]]:
+		panel.text_filter_types = [example[0]]
+		panel.search_text = example[1]
+		var found = panel.get_filtered_stories_text([[key,0,[],null,1.0],[key,0,[],null,0.0]])
+		if found.size()!=1 or found[0][4]!=1.0:
+			printerr("Search check failed ",example)
+			return false
+	panel.text_filter_types = ["title"]
+	panel.search_text = "管理员"
+	return panel.get_filtered_stories_text([[key,0,[],null,1.0]]).is_empty()

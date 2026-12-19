@@ -51,25 +51,37 @@ func save_blob(key: String, data: PackedByteArray) -> bool:
 
 # Only rewrite references held by display properties. A single variant may
 # also be used by an input action, e.g. the "return" button and its binding.
-func translate_scene(stem: String, info: Dictionary, overlay: String) -> bool:
+func translate_scene(stem: String, info: Dictionary, overlays: Dictionary) -> bool:
 	var original = load("res://"+stem+".tscn")
 	var state = original.get_state()
 	var data: Dictionary = original._bundled
 	var nodes: PackedInt32Array = data.nodes
 	var used := {}
 	var pos := 0
-	var panel: String = {"ui/help_panel":"./entry_panel","ui/system_message":"./message"}.get(stem,"")
-	var attached := false
+	var targets := {}
+	match stem:
+		"ui/help_panel": targets["./entry_panel"]="rules"
+		"ui/system_message": targets["./message"]="rules"
+		"ui/ui_world": targets["./story_panel"]="memories"
+		"ui/tutorial/tut_skip_button": targets["./skip_prog_bar"]="skip"
+		"ui/tutorial/intro","ui/tutorial/story_node":
+			targets["./skip_button/skip_prog_bar"]="skip"
+			for key in ["mouse","mouse_up","mouse_down"]:
+				targets["./background_1/speed_info/"+key]="speed"
 	for i in state.get_node_count():
 		var count := nodes[pos+5]
+		var path := str(state.get_node_path(i))
+		var script_at := -1
 		if count != state.get_node_property_count(i):
 			return false
 		for j in count:
 			var at := pos+6+j*2
 			var prop := str(state.get_node_property_name(i,j))
 			var id := str(nodes[at+1])
-			if prop == "script" and str(state.get_node_path(i)) == panel:
-				return false
+			if prop == "script" and targets.has(path):
+				if targets[path] != "memories" or state.get_node_property_value(i,j).resource_path != "res://world/story_panel.gd":
+					return false
+				script_at = at+1
 			if not (prop in ["text","placeholder_text","tooltip_text","button_text"] or (prop.begins_with("popup/item_") and prop.ends_with("/text"))):
 				continue
 			if not info.values.has(id):
@@ -80,19 +92,24 @@ func translate_scene(stem: String, info: Dictionary, overlay: String) -> bool:
 				used[id] = data.variants.size()
 				data.variants.append(info.values[id])
 			nodes[at+1] = used[id]
-		if str(state.get_node_path(i)) == panel:
+		if targets.has(path):
 			var script := GDScript.new()
-			script.source_code = overlay
+			script.source_code = overlays[targets[path]]
 			if script.reload()!=OK or data.names.find("script") < 0:
 				return false
-			nodes.insert(pos+6,data.variants.size())
-			nodes.insert(pos+6,data.names.find("script"))
+			if script_at >= 0:
+				nodes[script_at]=data.variants.size()
+			else:
+				if targets[path]=="memories":
+					return false
+				nodes.insert(pos+6,data.variants.size())
+				nodes.insert(pos+6,data.names.find("script"))
+				nodes[pos+5]+=1
+				count+=1
 			data.variants.append(script)
-			nodes[pos+5]+=1
-			count+=1
-			attached=true
+			targets.erase(path)
 		pos+=7+count*2+nodes[pos+6+count*2]
-	if pos!=nodes.size() or used.size()!=info.values.size() or attached == panel.is_empty():
+	if pos!=nodes.size() or used.size()!=info.values.size() or not targets.is_empty():
 		printerr(stem," incomplete scene ",used.size(),"/",info.values.size())
 		return false
 	data.nodes=nodes
@@ -118,11 +135,19 @@ func generate() -> int:
 		comp[title]["source"]=row[1]
 	if not save_blob(key,JSON.stringify(comp,"",false).to_utf8_buffer()):
 		return 12
+	key = "world/data/map_data.json"
+	var locations = JSON.parse_string(FileAccess.get_file_as_string("res://"+key))
+	for region in locations:
+		for area in locations[region]:
+			for point in locations[region][area]:
+				locations[region][area][point]["name"] = patch.places[region][area][point]
+	if not save_blob(key,JSON.stringify(locations,"",false).to_utf8_buffer()):
+		return 12
 	for name in patch.scripts:
 		if not save_blob(name,replace_lines(name,patch.scripts[name])):
 			return 13
 	for stem in patch.scenes:
-		if not translate_scene(stem,patch.scenes[stem],patch.overlay):
+		if not translate_scene(stem,patch.scenes[stem],patch.overlays):
 			return 18
 	var cn := SystemFont.new()
 	cn.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans SC","SimHei"])
@@ -145,7 +170,7 @@ func generate() -> int:
 			return 15
 		if not save_blob(path+name,FileAccess.get_file_as_bytes(temp)):
 			return 15
-	if records.size()!=27+patch.scripts.size()+patch.scenes.size():
+	if records.size()!=28+patch.scripts.size()+patch.scenes.size():
 		return 16
 	var log_file := FileAccess.open(folder.path_join("list.txt"),FileAccess.WRITE)
 	if not log_file:

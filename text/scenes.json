@@ -30,6 +30,7 @@
     "558":"献给我的家人、朋友，\n以及在我构筑这个世界时\n支持过我的每一个人。\n谢谢你们成为这个世界的一部分。",
     "560":"致谢","621":"  谜题 0/42",
     "630":"[b]最后的周期[/b]\n[b]第一卷[/b]　霜月（已完成）\n[b]第二卷[/b]　花月（开发中）\n[b]第三卷[/b]　炎月（计划中）\n[b]第四卷[/b]　灰月（计划中）",
+    "561":"游戏引擎　Godot 4\n音乐　Udio\n音效　SONNISS.COM、FREESOUND.ORG\n「成功」音效　Kagateni\n「上发条」音效　timgormly\n界面与概念美术　CGDream\nBarlow Semi Condensed 字体　Jeremy Tribby\nOrbitron 字体　Matt McInerney\nRobtronika 字体　GGBot",
     "648":"使用 Godot 4 制作"
   },
   "ui/help_panel": {
@@ -38,6 +39,7 @@
     "159":"导航","161":"记忆图鉴","163":"以太门"
   },
   "ui/system_message": {},
+  "ui/tutorial/tut_skip_button": {},
   "ui/ui_world": {
     "22":"敬请期待！","56":"搜索","70":"全部","73":"标题","75":"正文","77":"出处","98":"全部时间",
     "101":"999 AP 霜月","102":"自定义","117":"      协约纪元","126":"日期不详",
