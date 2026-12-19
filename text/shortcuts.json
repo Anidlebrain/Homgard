@@ -1,0 +1,8 @@
+{
+  "Action":"行动","Return":"返回","Menu":"菜单","Help":"帮助","Compendium":"记忆图鉴",
+  "Toggle UI":"切换界面","Hold to Reset":"长按重置","Hold to Restart":"长按重新开始",
+  "Undo":"撤销","Redo":"重做","Move Left":"向左","Move Right":"向右","Move Up":"向上","Move Down":"向下",
+  "Primary Click":"填格","Secondary Click":"打叉","Mark Click":"标记格子","Mark Click KB":"键盘标记",
+  "Hold to skip Story Intro":"长按跳过序章","Hold to skip System Tutorial":"长按跳过系统教程",
+  "Movement Panel":"移动面板","Memory Search":"搜索记忆","World Map":"世界地图"
+}
